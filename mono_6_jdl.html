@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id" oncontextmenu="return false" onselectstart="return false">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <title>TES KECERMATAN - PsyMetric.id</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root{--navy:#000000;--gray:#f1f5f9;}
+        body { -webkit-user-select: none; user-select: none; margin:0; font-family:sans-serif; background:#e2e8f0; display:flex; justify-content:center; min-height:100vh; color:#000; }
+        .wrap{width:100%; max-width:980px; background:#fff; border-top:8px solid #000; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.2); margin:15px; padding:25px; display: flex; flex-direction: column;}
+        
+        .symbol-svg { width: 55px; height: 55px; fill: #000; display: inline-block; vertical-align: middle; }
+        
+        header{text-align:center; margin-bottom:15px; border-bottom: 3px solid #000; padding-bottom: 10px;}
+        #loginBox{text-align:center; padding:50px 20px;}
+        input{padding:15px; width:280px; border:3px solid #000; border-radius:8px; font-size:18px; text-align:center; font-weight: bold;}
+        .btn-start{background:#000; color:#fff; border:none; padding:15px 45px; border-radius:8px; font-size:18px; cursor:pointer; margin-top:20px; font-weight:900;}
+
+        #prepOverlay{position:fixed; top:0; left:0; width:100%; height:100%; background:#fff; display:none; justify-content:center; align-items:center; z-index:1000; flex-direction:column;}
+        #countdownText{font-size:150px; font-weight:bold; color:#000;}
+
+        .top-row{display:none; justify-content:space-between; align-items:center; background:#000; color:#fff; padding:15px 25px; border-radius:8px; margin-bottom:15px;}
+        #timer{font-size:32px; font-weight:900; font-family: monospace;}
+
+        #testArea{display:none; flex-direction:column; align-items:center; gap:25px;}
+        .acuan-table{border-collapse:collapse; margin-bottom:10px; width: 450px;}
+        .acuan-table td{border:4px solid #000; width:90px; height:90px; text-align:center; background:#fff;}
+        .acuan-table td.label{background:#000; color:#fff; font-size:26px; height:45px; font-weight: 900;}
+
+        .soal-box{padding:35px; background:#fff; border: 5px solid #000; border-radius:15px; width: 100%; max-width: 550px; text-align: center; display: flex; justify-content: center; gap: 10px;}
+        .pilihan-grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:15px; width:100%; max-width:550px;}
+        .pilihan-btn{background:#fff; border:4px solid #000; padding:25px; font-size:35px; font-weight:900; border-radius:12px; color:#000; cursor: pointer;}
+        .pilihan-btn:active{background:#000; color:#fff;}
+
+        #resultArea{display:none;}
+        .summary-cards{display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; margin:20px 0;}
+        .card-skor{background:#fff; padding:20px; border-radius:10px; text-align:center; border:3px solid #000;}
+        .val-skor{font-size:40px; font-weight:900;}
+        .card-akhir{grid-column: span 2; background:#000 !important; color:#fff !important;}
+        
+        .table-res{width:100%; border-collapse:collapse; font-size: 14px; margin-bottom: 20px;}
+        .table-res th, .table-res td{border:2px solid #000; padding:12px; text-align:center;}
+        .table-res th{background:#000; color:#fff;}
+        .btn-down{background:#000; color:#fff; border:4px solid #000; padding:20px; border-radius:10px; width:100%; font-size: 20px; font-weight: bold; cursor: pointer;}
+    </style>
+</head>
+<body>
+
+<div class="wrap" id="captureArea">
+    <header>
+        <h1 style="font-size: 24px; margin:0; font-weight: 900;">TES KECERMATAN GAMBAR</h1>
+        <p style="font-size: 14px; font-weight: bold; letter-spacing: 2px;">PERSONA RESEARCH & CONSULTING</p>
+    </header>
+
+    <div id="loginBox">
+        <input type="text" id="username" placeholder="NAMA PESERTA..." autocomplete="off">
+        <br><button class="btn-start" onclick="startLogin()">MULAI TES</button>
+    </div>
+
+    <div id="prepOverlay">
+        <div id="countdownText">3</div>
+    </div>
+
+    <div class="top-row" id="topRow">
+        <div id="kolomInfo" style="font-weight: 900; font-size: 20px;">KOLOM: 1 / 10</div>
+        <div id="timer">01:00</div>
+    </div>
+
+    <div id="testArea">
+        <table class="acuan-table" id="acuanTable"></table>
+        <div class="soal-box" id="soal"></div>
+        <div id="pilihan" class="pilihan-grid"></div>
+    </div>
+
+    <div id="resultArea">
+        <h2 style="text-align: center; font-weight: 900; text-decoration: underline;">LAPORAN HASIL AKHIR</h2>
+        <p id="resName" style="text-align:center; font-weight:900; font-size:28px; text-transform: uppercase; margin: 10px 0;"></p>
+        
+        <div id="summaryBox" class="summary-cards"></div>
+
+        <table class="table-res">
+            <thead><tr><th>KOLOM</th><th>TERJAWAB</th><th>BENAR</th><th>SALAH</th><th>SKOR</th></tr></thead>
+            <tbody id="tbodyHasil"></tbody>
+        </table>
+        
+        <div style="height: 250px; border:3px solid #000; padding:15px; background: #fff;"><canvas id="chartPauli"></canvas></div>
+        <br>
+        <button id="btnDownload" class="btn-down" onclick="downloadFullPDF()">DOWNLOAD LAPORAN (PDF)</button>
+    </div>
+</div>
+
+<script>
+    // SET SIMBOL BARU (SVG VEKTOR) - PASTI TERBACA SEMUA PERANGKAT
+    const SVGS = {
+        key: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>`,
+        shield: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>`,
+        bolt: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7l5-12h1l-1 7h4l-5 12z"/></svg>`,
+        target: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-12.5c-2.48 0-4.5 2.02-4.5 4.5s2.02 4.5 4.5 4.5 4.5-2.02 4.5-4.5-2.02-4.5-4.5-4.5z"/></svg>`,
+        gear: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>`,
+        star: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`,
+        heart: `<svg class="symbol-svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+    };
+
+    const KEYS = Object.keys(SVGS);
+    const MASTER_BANK = [];
+    for(let i=0; i<10; i++) {
+        let shuff = [...KEYS].sort(() => Math.random() - 0.5);
+        MASTER_BANK.push(shuff.slice(0,5));
+    }
+
+    let currentIdx = 0, timerLeft = 60, interval = null, results = [], pName = "", activeSymbols = [];
+
+    function startLogin() {
+        const u = document.getElementById('username').value.trim();
+        if(!u) return alert('Input Nama Lengkap Anda!');
+        pName = u;
+        document.getElementById('loginBox').style.display = 'none';
+        triggerCountdown();
+    }
+
+    function triggerCountdown() {
+        document.getElementById('testArea').style.display = 'none';
+        const overlay = document.getElementById('prepOverlay');
+        const countText = document.getElementById('countdownText');
+        overlay.style.display = 'flex';
+        let count = 3; countText.textContent = count;
+        let t = setInterval(() => {
+            count--; 
+            if(count > 0) countText.textContent = count;
+            else { clearInterval(t); overlay.style.display = 'none'; startCol(); }
+        }, 1000);
+    }
+
+    function startCol() {
+        activeSymbols = [...MASTER_BANK[currentIdx]];
+        timerLeft = 60;
+        if(!results[currentIdx]) results.push({t:0, b:0, s:0});
+        document.getElementById('topRow').style.display = 'flex';
+        document.getElementById('testArea').style.display = 'flex';
+        document.getElementById('kolomInfo').textContent = `KOLOM: ${currentIdx + 1} / 10`;
+        renderAcuan();
+        nextSoal();
+        if(interval) clearInterval(interval);
+        interval = setInterval(() => {
+            timerLeft--;
+            document.getElementById('timer').textContent = `00:${String(timerLeft).padStart(2,'0')}`;
+            if(timerLeft <= 0) {
+                clearInterval(interval);
+                currentIdx++;
+                if(currentIdx < 10) triggerCountdown(); else showFinal();
+            }
+        }, 1000);
+    }
+
+    function renderAcuan() {
+        let h1 = '<tr>', h2 = '<tr>';
+        activeSymbols.forEach((sym, i) => {
+            h1 += `<td>${SVGS[sym]}</td>`;
+            h2 += `<td class="label">${String.fromCharCode(65+i)}</td>`;
+        });
+        document.getElementById('acuanTable').innerHTML = h1 + '</tr>' + h2 + '</tr>';
+    }
+
+    function nextSoal() {
+        const missingIdx = Math.floor(Math.random() * 5);
+        const correctLabel = String.fromCharCode(65 + missingIdx);
+        const display = activeSymbols.filter((_, i) => i !== missingIdx).sort(() => Math.random() - 0.5);
+        
+        document.getElementById('soal').innerHTML = display.map(s => SVGS[s]).join('');
+
+        const cont = document.getElementById('pilihan');
+        cont.innerHTML = '';
+        ['A','B','C','D','E'].forEach(l => {
+            const btn = document.createElement('button');
+            btn.className = 'pilihan-btn'; btn.textContent = l;
+            btn.onclick = () => { 
+                results[currentIdx].t++; 
+                if(l === correctLabel) results[currentIdx].b++; else results[currentIdx].s++; 
+                nextSoal(); 
+            };
+            cont.appendChild(btn);
+        });
+    }
+
+    function showFinal() {
+        document.getElementById('testArea').style.display = 'none';
+        document.getElementById('topRow').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+        document.getElementById('resName').textContent = pName;
+        
+        const totalB = results.reduce((a, b) => a + b.b, 0);
+        const totalS = results.reduce((a, b) => a + b.s, 0);
+        const totalT = results.reduce((a, b) => a + b.t, 0);
+        const akurasi = ((totalB / (totalT || 1)) * 100).toFixed(1);
+
+        document.getElementById('summaryBox').innerHTML = `
+            <div class="card-skor"><b>BENAR</b><div class="val-skor" style="color: green;">${totalB}</div></div>
+            <div class="card-skor"><b>SALAH</b><div class="val-skor" style="color: red;">${totalS}</div></div>
+            <div class="card-skor"><b>TOTAL JAWAB</b><div class="val-skor">${totalT}</div></div>
+            <div class="card-skor"><b>AKURASI</b><div class="val-skor">${akurasi}%</div></div>
+            <div class="card-akhir card-skor"><b>SKOR KESELURUHAN</b><div class="val-skor">${(totalB / 5).toFixed(2)}</div></div>
+        `;
+
+        let h = '';
+        results.forEach((r, i) => { 
+            h += `<tr><td>${i+1}</td><td>${r.t}</td><td>${r.b}</td><td>${r.s}</td><td>${(r.b/5).toFixed(1)}</td></tr>`; 
+        });
+        document.getElementById('tbodyHasil').innerHTML = h;
+
+        new Chart(document.getElementById('chartPauli'), {
+            type: 'line',
+            data: {
+                labels: [1,2,3,4,5,6,7,8,9,10],
+                datasets: [{ 
+                    label: 'Kecepatan Benar', 
+                    data: results.map(r=>r.b), 
+                    borderColor: '#000', 
+                    borderWidth: 4, 
+                    fill: true,
+                    backgroundColor: 'rgba(0,0,0,0.05)',
+                    tension: 0.2 
+                }]
+            },
+            options: { maintainAspectRatio: false }
+        });
+    }
+
+    async function downloadFullPDF() {
+        const btn = document.getElementById('btnDownload');
+        btn.innerHTML = "Sedang Memproses...";
+        btn.style.opacity = "0.5";
+        const element = document.getElementById('captureArea');
+        const canvas = await html2canvas(element, { scale: 3 }); 
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const w = pdf.internal.pageSize.getWidth();
+        const h = (canvas.height * w) / canvas.width;
+        pdf.addImage(imgData, 'PNG', 0, 0, w, h);
+        pdf.save(`PSYMÉTRIC_RESULT_${pName}.pdf`);
+        btn.innerHTML = "DOWNLOAD LAPORAN (PDF)";
+        btn.style.opacity = "1";
+    }
+</script>
+</body>
+</html>
